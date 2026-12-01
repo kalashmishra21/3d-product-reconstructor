@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Arrow } from '../components/Icons'
 import { useAuth } from '../auth/AuthProvider'
 import { getHealth } from '../lib/api.js'
@@ -21,8 +21,10 @@ const PREFLIGHT_STEPS = [
 
 export function TriposrReconstructionPage() {
   const { user } = useAuth()
-  const navigate = useNavigate()
   const inputRef = useRef(null)
+  const reconstructionId = useRef(null)
+  const saveAttempts = useRef(0)
+  const saveInFlight = useRef(false)
   const [selected, setSelected] = useState(null)
   const [previewUrl, setPreviewUrl] = useState('')
   const [prediction, setPrediction] = useState(null)
@@ -31,15 +33,19 @@ export function TriposrReconstructionPage() {
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState('')
   const [saveMessage, setSaveMessage] = useState('')
+  const [saveFailed, setSaveFailed] = useState(false)
   const [activeTab, setActiveTab] = useState('result')
   const busy = activity !== 'idle'
 
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl) }, [previewUrl])
 
   async function chooseFile(file) {
-    if (!file) return
+    if (!file || busy) return
     setError('')
     setSaveMessage('')
+    setSaveFailed(false)
+    reconstructionId.current = null
+    saveAttempts.current = 0
     setPrediction(null)
     setPreflight(null)
     setActiveTab('input')
@@ -61,6 +67,7 @@ export function TriposrReconstructionPage() {
   }
 
   function removeImage() {
+    if (busy) return
     if (previewUrl) URL.revokeObjectURL(previewUrl)
     setSelected(null)
     setPreviewUrl('')
@@ -68,6 +75,9 @@ export function TriposrReconstructionPage() {
     setPreflight(null)
     setError('')
     setSaveMessage('')
+    setSaveFailed(false)
+    reconstructionId.current = null
+    saveAttempts.current = 0
     if (inputRef.current) inputRef.current.value = ''
   }
 
@@ -128,13 +138,19 @@ export function TriposrReconstructionPage() {
 
   async function reconstruct() {
     if (!selected || !preflight?.passed || busy) return
+    const source = selected
+    reconstructionId.current = crypto.randomUUID()
+    saveAttempts.current = 0
     setActivity('inference')
     setError('')
     setSaveMessage('')
+    setSaveFailed(false)
     setPrediction(null)
     setActiveTab('result')
     try {
-      setPrediction(await inferTriposrImage(selected.file))
+      const result = await inferTriposrImage(source.file)
+      setPrediction(result)
+      await saveHistory(result, source)
     } catch (reason) {
       setError(triposrErrorMessage(reason))
       if (reason?.response?.status === 503) {
@@ -148,19 +164,29 @@ export function TriposrReconstructionPage() {
     catch { setError(`The ${format.toUpperCase()} export could not be prepared.`) }
   }
 
-  async function saveHistory() {
-    if (!selected || !prediction || !user?.id || busy) return
+  async function saveHistory(result = prediction, source = selected) {
+    if (!source || !result || saveInFlight.current) return
+    if (!user?.id || !reconstructionId.current) {
+      setSaveFailed(true)
+      setSaveMessage('The model was generated but could not be saved. Sign in again; downloads remain available.')
+      return
+    }
+    saveInFlight.current = true
     setActivity('saving')
-    setError('')
+    setSaveFailed(false)
     setSaveMessage('Saving to your private history…')
     try {
-      const row = await saveTriposrOutput({ userId: user.id, file: selected.file,
-        width: selected.width, height: selected.height, prediction })
-      navigate(`/reconstructions/${encodeURIComponent(row.id)}`)
+      await saveTriposrOutput({ id: reconstructionId.current, retry: saveAttempts.current > 0,
+        userId: user.id, file: source.file, width: source.width, height: source.height, prediction: result })
+      setSaveMessage('Saved to your private history.')
     } catch {
-      setSaveMessage('')
-      setError('The model is ready, but it could not be saved. You can still download it.')
-    } finally { setActivity('idle') }
+      setSaveFailed(true)
+      setSaveMessage('The model was generated but could not be saved. Downloads remain available; try saving again.')
+    } finally {
+      saveAttempts.current += 1
+      saveInFlight.current = false
+      setActivity('idle')
+    }
   }
 
   const canReconstruct = Boolean(selected && preflight?.passed && !busy)
@@ -182,8 +208,8 @@ export function TriposrReconstructionPage() {
           <div className="triposr-preview-frame"><img src={previewUrl} alt="Selected product photograph" className="reconstruction-preview" /></div>
           <div className="triposr-image-details"><strong>{selected.file.name}</strong><span>{selected.width} × {selected.height} px · {selected.format}</span></div>
           <div className="triposr-image-actions">
-            <button className="triposr-secondary-button" type="button" onClick={() => inputRef.current?.click()}>Replace image</button>
-            <button className="triposr-text-button" type="button" onClick={removeImage}>Remove</button>
+            <button className="triposr-secondary-button" type="button" disabled={busy} onClick={() => inputRef.current?.click()}>Replace image</button>
+            <button className="triposr-text-button" type="button" disabled={busy} onClick={removeImage}>Remove</button>
           </div>
         </div> : <label className={`triposr-dropzone ${dragging ? 'is-dragging' : ''}`} htmlFor="triposr-image"
           onDragEnter={(event) => { event.preventDefault(); setDragging(true) }}
@@ -234,9 +260,9 @@ export function TriposrReconstructionPage() {
           <div className="triposr-result-actions">
             <button type="button" className="triposr-secondary-button" onClick={() => { void download('obj') }}>Download OBJ</button>
             <button type="button" className="triposr-secondary-button" onClick={() => { void download('glb') }}>Download GLB</button>
-            <button type="button" className="reconstruction-submit triposr-save-button" disabled={busy} onClick={() => { void saveHistory() }}>Save to history</button>
+            {saveFailed && <button type="button" className="triposr-secondary-button" disabled={busy} onClick={() => { void saveHistory() }}>Retry saving</button>}
           </div>
-          {saveMessage && <p className="triposr-save-message" role="status">{saveMessage}</p>}
+          {saveMessage && <p className="triposr-save-message" role={saveFailed ? 'alert' : 'status'}>{saveMessage}</p>}
         </> : <div className={`reconstruction-output-empty ${busy ? 'is-processing' : ''}`}>
           {activity === 'inference' ? <div className="triposr-processing-mark" aria-hidden="true"><span /><span /><span /></div> : <div className="reconstruction-output-mark" aria-hidden="true"><span /><span /><span /></div>}
           <strong>{activity === 'inference' ? 'Preparing your 3D model' : 'Your result appears here'}</strong>

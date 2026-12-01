@@ -60,6 +60,20 @@ export async function getReconstruction(id, { client = supabase } = {}) {
   return unwrap(await api.from('reconstructions').select(RECONSTRUCTION_COLUMNS).eq('id', id).eq('user_id', userId).maybeSingle())
 }
 
+export async function deleteReconstruction(id, { client = supabase, cleanup = removeObjects } = {}) {
+  if (!validId(id)) return false
+  const api = useClient(client)
+  const userId = await ownUser(api)
+  const row = unwrap(await api.from('reconstructions').select(RECONSTRUCTION_COLUMNS)
+    .eq('id', id).eq('user_id', userId).maybeSingle())
+  if (!row) return false
+  const paths = [row.source_path, row.mesh_json_path, row.obj_path, row.glb_path].filter(Boolean)
+  if (paths.length) await cleanup('reconstruction-artifacts', paths, { client: api })
+  const removed = unwrap(await api.from('reconstructions').delete().eq('id', id).eq('user_id', userId)
+    .select('id').maybeSingle())
+  return Boolean(removed)
+}
+
 export async function listReconstructions({ userId, status, search = '', offset = 0, limit = 24 } = {}, { client = supabase } = {}) {
   const api = useClient(client)
   const owner = await ownUser(api, userId)

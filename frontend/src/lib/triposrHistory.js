@@ -106,8 +106,16 @@ export async function saveTriposrOutput(input, {
   if (!input.file || !extensionFor(input.file.type) || input.file.size < 1 || input.file.size > 10 * 1024 * 1024 ||
       !Number.isInteger(input.width) || input.width < 1 || !Number.isInteger(input.height) || input.height < 1 ||
       !validateTriposrPrediction(input.prediction)) throw new Error('A validated image and TripoSR prediction are required')
-  const id = idFactory()
+  const id = input.id ?? idFactory()
   if (!UUID.test(id)) throw new Error('Could not create a reconstruction identity')
+  if (input.id) {
+    const existing = unwrap(await api.from(TABLE).select(COLUMNS).eq('id', id).eq('user_id', userId).maybeSingle())
+    if (existing) return existing
+    if (input.retry) {
+      const previousPaths = artifactPaths(userId, id, input.file.type)
+      unwrap(await api.storage.from(BUCKET).remove(Object.values(previousPaths)))
+    }
+  }
   const [obj, glb] = await Promise.all([
     exporter(input.prediction, 'obj'), exporter(input.prediction, 'glb'),
   ])
@@ -167,7 +175,7 @@ export async function deleteTriposrOutput(id, { client = supabase } = {}) {
   if (auth.error || !UUID.test(String(userId ?? ''))) throw new Error('Sign in to remove this reconstruction')
   const row = unwrap(await api.from(TABLE).select(COLUMNS).eq('id', id).eq('user_id', userId).maybeSingle())
   if (!row) return false
-  unwrap(await api.from(TABLE).delete().eq('id', id).eq('user_id', userId))
-  await api.storage.from(BUCKET).remove([row.input_path, row.obj_path, row.glb_path])
-  return true
+  unwrap(await api.storage.from(BUCKET).remove([row.input_path, row.obj_path, row.glb_path]))
+  const removed = unwrap(await api.from(TABLE).delete().eq('id', id).eq('user_id', userId).select('id').maybeSingle())
+  return Boolean(removed)
 }
