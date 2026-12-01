@@ -7,6 +7,7 @@ import gzip
 import json
 
 import pytest
+from fastapi import HTTPException
 
 import app.triposr_inference as inference
 
@@ -75,3 +76,20 @@ def test_remote_worker_rejects_unsupported_content_encoding(monkeypatch):
 
     with pytest.raises(inference.TripoSRUnavailable, match="unsupported encoding"):
         inference.worker._remote_request("ready")
+
+
+@pytest.mark.parametrize("damage", ["truncated", "corrupt"])
+def test_invalid_gzip_readiness_returns_unavailable(monkeypatch, damage):
+    compressed = gzip.compress(bytes(500))
+    if damage == "truncated":
+        body = compressed[:-8]
+    else:
+        corrupted = bytearray(compressed)
+        corrupted[12] = 255
+        body = bytes(corrupted)
+    configure_remote(monkeypatch, body, "gzip")
+
+    with pytest.raises(HTTPException) as raised:
+        inference.readiness(user={"sub": "test-user"})
+
+    assert raised.value.status_code == 503

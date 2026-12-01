@@ -14,6 +14,7 @@ import tempfile
 import threading
 import urllib.error
 import urllib.request
+import zlib
 from urllib.parse import urlsplit
 from pathlib import Path
 
@@ -122,7 +123,7 @@ class TripoSRWorker:
                 elif content_encoding not in ("", "identity"):
                     raise TripoSRUnavailable("Remote TripoSR response used an unsupported encoding")
                 result = json.loads(body)
-        except (OSError, urllib.error.URLError, TimeoutError, ValueError) as exc:
+        except (OSError, urllib.error.URLError, TimeoutError, ValueError, EOFError, zlib.error) as exc:
             raise TripoSRUnavailable("Remote TripoSR worker did not respond") from exc
         if not isinstance(result, dict) or result.get("ok") is not True:
             raise TripoSRUnavailable("Remote TripoSR worker returned an invalid response")
