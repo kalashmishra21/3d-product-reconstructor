@@ -82,3 +82,61 @@ test('reopened OBJ parsing preserves variable counts and assigns neutral color w
   assert.deepEqual(mesh.vertex_colors[0], [185, 190, 180, 255])
   assert.throws(() => parseTriposrObj('v 0 0 0\nf 1 2 3', { vertices_count: 1, faces_count: 1 }), /invalid face indices/)
 })
+
+test('retry with the same reconstruction ID returns its saved row without a second export or upload', async () => {
+  const rows = new Map()
+  const uploaded = []
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: owner } }, error: null }) },
+    from: () => {
+      let action = 'lookup'; let value
+      return {
+        select() { return this }, eq() { return this },
+        insert(row) { action = 'insert'; value = row; return this },
+        async maybeSingle() {
+          if (action === 'insert') { rows.set(value.id, value); return { data: value, error: null } }
+          return { data: rows.get(id) ?? null, error: null }
+        },
+      }
+    },
+    storage: { from: () => ({ remove: async () => ({ data: [], error: null }) }) },
+  }
+  const options = { client, exporter: async (_prediction, format) => ({ blob: new Blob([format]) }),
+    upload: async (userId, recordId) => { uploaded.push(recordId); return {
+      input: `${userId}/${recordId}/triposr-v1/input.jpg`,
+      obj: `${userId}/${recordId}/triposr-v1/prediction.obj`,
+      glb: `${userId}/${recordId}/triposr-v1/prediction.glb`,
+    } } }
+  const input = { id, userId: owner, file, width: 960, height: 720, prediction }
+  const first = await saveTriposrOutput(input, options)
+  const second = await saveTriposrOutput({ ...input, retry: true }, {
+    ...options, exporter: async () => { throw new Error('duplicate export') },
+  })
+  assert.equal(second.id, first.id)
+  assert.equal(rows.size, 1)
+  assert.deepEqual(uploaded, [id])
+})
+
+test('deletion leaves the row intact when private Storage refuses cleanup', async () => {
+  let deleted = false
+  const row = { id, user_id: owner, input_path: 'in', obj_path: 'obj', glb_path: 'glb' }
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: owner } }, error: null }) },
+    from: () => ({ select() { return this }, eq() { return this }, delete() { deleted = true; return this },
+      maybeSingle: async () => ({ data: row, error: null }) }),
+    storage: { from: () => ({ remove: async () => ({ data: null, error: new Error('storage unavailable') }) }) },
+  }
+  await assert.rejects(deleteTriposrOutput(id, { client }), /storage unavailable/)
+  assert.equal(deleted, false)
+})
+
+test('deletion cannot select a different owner row', async () => {
+  let removed = false
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: owner } }, error: null }) },
+    from: () => ({ select() { return this }, eq() { return this }, maybeSingle: async () => ({ data: null, error: null }) }),
+    storage: { from: () => ({ remove: async () => { removed = true; return { data: [], error: null } } }) },
+  }
+  assert.equal(await deleteTriposrOutput(id, { client }), false)
+  assert.equal(removed, false)
+})

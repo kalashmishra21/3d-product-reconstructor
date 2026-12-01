@@ -4,8 +4,8 @@ import { Arrow } from '../components/Icons'
 import { DashboardIcon } from '../dashboard/DashboardIcon'
 import { useAuth } from '../auth/AuthProvider'
 import { useReconstructionJob } from '../jobs/ReconstructionJobProvider.jsx'
-import { getReconstruction, interruptStaleReconstruction, listReconstructions } from '../lib/reconstructions.js'
-import { listTriposrOutputs } from '../lib/triposrHistory.js'
+import { deleteReconstruction, getReconstruction, interruptStaleReconstruction, listReconstructions } from '../lib/reconstructions.js'
+import { deleteTriposrOutput, listTriposrOutputs } from '../lib/triposrHistory.js'
 import { classifyProcessing, STALE_AFTER_MS } from '../jobs/stale.js'
 import { HistoryCard } from './HistoryCard.jsx'
 
@@ -23,6 +23,24 @@ export default function History() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [retryVersion, setRetryVersion] = useState(0)
+  const [deletingId, setDeletingId] = useState(null)
+  const [deleteFeedback, setDeleteFeedback] = useState(null)
+
+  async function deleteEntry(row, kind) {
+    if (deletingId || !window.confirm(`Delete ${row.object_name || row.source_filename} and its saved files? This cannot be undone.`)) return
+    setDeletingId(row.id)
+    setDeleteFeedback(null)
+    try {
+      const removed = kind === 'model' ? await deleteTriposrOutput(row.id) : await deleteReconstruction(row.id)
+      if (!removed) throw new Error('The selected reconstruction was not found in your history.')
+      if (kind === 'model') setTriposrRows((current) => current.filter((entry) => entry.id !== row.id))
+      else setRows((current) => current.filter((entry) => entry.id !== row.id))
+      setDeleteFeedback({ type: 'status', text: 'Reconstruction deleted from your private history.' })
+    } catch {
+      setDeleteFeedback({ type: 'alert', text: 'Could not delete that reconstruction. Your history has been refreshed; try again.' })
+      setRetryVersion((value) => value + 1)
+    } finally { setDeletingId(null) }
+  }
 
   useEffect(() => {
     let live = true
@@ -68,6 +86,7 @@ export default function History() {
     </div>
     {loading && <p className="history-feedback" role="status">Opening your collection…</p>}
     {!loading && error && <div className="history-feedback" role="alert"><span>{error}</span><button type="button" onClick={() => setRetryVersion((value) => value + 1)}>Retry loading</button></div>}
+    {deleteFeedback && <p className="history-delete-feedback" role={deleteFeedback.type}>{deleteFeedback.text}</p>}
     {!loading && !error && triposrUnavailable && <p className="history-feedback" role="status">Saved reconstruction history is unavailable until its private-history migration is applied.</p>}
     {!loading && !error && rows.length + triposrRows.length > 0 && <>
       {triposrRows.length > 0 && <section aria-labelledby="pixel3mesh-history-title"><h2 id="pixel3mesh-history-title">Reconstruction history</h2>
@@ -80,10 +99,11 @@ export default function History() {
                 <span>{Number(row.inference_ms).toLocaleString()} ms</span><span>OBJ + GLB available</span></div>
             </div><Arrow diagonal />
           </Link>
+          <div className="history-card-actions"><button type="button" disabled={Boolean(deletingId)} onClick={() => { void deleteEntry(row, 'model') }} aria-label={`Delete ${row.object_name || row.source_filename}`}>{deletingId === row.id ? 'Deleting…' : 'Delete'}</button></div>
         </article>)}</div>
       </section>}
       {rows.length > 0 && <section aria-labelledby="previous-history-title"><h2 id="previous-history-title">Previous reconstructions</h2>
-        <div className="history-list" aria-label="Saved reconstructions">{rows.map((row) => <HistoryCard key={row.id} record={row} />)}</div>
+        <div className="history-list" aria-label="Saved reconstructions">{rows.map((row) => <HistoryCard key={row.id} record={row} onDelete={(entry) => { void deleteEntry(entry, 'legacy') }} deleting={Boolean(deletingId)} />)}</div>
       </section>}
     </>}
     {!loading && !error && rows.length + triposrRows.length === 0 && !triposrUnavailable && <div className="history-empty"><div className="history-empty-graphic" aria-hidden="true"><DashboardIcon name="model" /><span>IMAGE / MESH / ASSET</span></div><div><p className="dash-kicker">YOUR COLLECTION</p><h2>{search || filter !== 'all' ? 'No matching reconstructions.' : 'No saved reconstructions yet.'}</h2><p>{search || filter !== 'all' ? 'Try another name or status filter.' : 'Your first saved reconstruction will appear here after its source and real predicted geometry are stored.'}</p><Link className="dash-text-link" to="/reconstruct">Make a new reconstruction <Arrow diagonal /></Link></div></div>}

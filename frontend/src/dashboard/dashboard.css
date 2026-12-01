@@ -556,6 +556,12 @@
 .history-card h2{margin-top:.45rem;font-size:1.35rem}
 .history-card-main>p{font-size:.8rem}
 .history-card-meta{margin-top:.65rem;gap:.4rem 1rem;font-family:var(--font-mono);font-size:.68rem}
+.history-card-actions{display:flex;justify-content:flex-end;padding:0 .8rem .6rem}
+.history-card-actions button{min-height:32px;padding:.2rem .55rem;border:1px solid var(--color-border);border-radius:4px;color:var(--color-text-secondary);font-size:.72rem}
+.history-card-actions button:hover:not(:disabled),.history-card-actions button:focus-visible{color:var(--color-olive);border-color:var(--color-olive)}
+.history-card-actions button:disabled{opacity:.55;cursor:wait}
+.history-delete-feedback{margin:.65rem 0;color:var(--color-text-secondary);font-size:.82rem}
+.history-delete-feedback[role=alert]{color:var(--color-warning)}
 .model-stage-grid{position:relative;gap:0;border:1px solid var(--color-border);background:var(--studio-base)}
 .model-stage{position:relative;min-height:17rem;padding:1.5rem;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none}
 .model-stage+ .model-stage{border-left:1px solid var(--color-border)}
