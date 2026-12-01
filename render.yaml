@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: pixel3mesh-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install .
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.4"
+      - key: ENVIRONMENT
+        value: production
+      - key: CORS_ORIGINS
+        value: https://3d-product-reconstructor.pages.dev
+      - key: SUPABASE_URL
+        sync: false
+      - key: TRIPOSR_REMOTE_URL
+        sync: false
+      - key: TRIPOSR_REMOTE_TOKEN
+        sync: false

@@ -1,0 +1,11 @@
+name = "pixel3mesh-render-keepalive"
+main = "src/index.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+keep_vars = true
+
+[vars]
+KEEPALIVE_ENABLED = "true"
+
+[triggers]
+crons = ["*/10 * * * *"]
