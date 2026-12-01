@@ -68,12 +68,12 @@ export default function History() {
     </div>
     {loading && <p className="history-feedback" role="status">Opening your collection…</p>}
     {!loading && error && <div className="history-feedback" role="alert"><span>{error}</span><button type="button" onClick={() => setRetryVersion((value) => value + 1)}>Retry loading</button></div>}
-    {!loading && !error && triposrUnavailable && <p className="history-feedback" role="status">TripoSR history is unavailable until its private-history migration is applied.</p>}
+    {!loading && !error && triposrUnavailable && <p className="history-feedback" role="status">Saved reconstruction history is unavailable until its private-history migration is applied.</p>}
     {!loading && !error && rows.length + triposrRows.length > 0 && <>
-      {triposrRows.length > 0 && <section aria-labelledby="triposr-history-title"><h2 id="triposr-history-title">TripoSR reconstructions</h2>
-        <div className="history-list" aria-label="Saved TripoSR reconstructions">{triposrRows.map((row) => <article className="history-card" key={`triposr-${row.id}`}>
+      {triposrRows.length > 0 && <section aria-labelledby="pixel3mesh-history-title"><h2 id="pixel3mesh-history-title">Reconstruction history</h2>
+        <div className="history-list" aria-label="Saved reconstructions">{triposrRows.map((row) => <article className="history-card" key={`triposr-${row.id}`}>
           <Link to={`/reconstructions/${encodeURIComponent(row.id)}`} className="history-card-link">
-            <div className="history-thumb"><span aria-hidden="true">TRIPOSR / MESH</span></div>
+            <div className="history-thumb"><span aria-hidden="true">PIXEL3MESH / MESH</span></div>
             <div className="history-card-main"><div className="history-card-overline"><span>{new Date(row.created_at).toLocaleDateString()}</span><span className="history-card-status" data-status="completed">SAVED</span></div>
               <h2>{row.object_name || row.source_filename}</h2><p>{row.source_filename}</p>
               <div className="history-card-meta"><span>{row.vertices_count.toLocaleString()} vertices</span><span>{row.faces_count.toLocaleString()} faces</span>

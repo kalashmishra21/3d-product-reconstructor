@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import gzip
+import io
 import json
 import math
 import os
@@ -12,6 +14,7 @@ import tempfile
 import threading
 import urllib.error
 import urllib.request
+import zlib
 from urllib.parse import urlsplit
 from pathlib import Path
 
@@ -25,6 +28,7 @@ from app.preflight import read_validated_image
 router = APIRouter(prefix="/api/v1/triposr", tags=["TripoSR"])
 WORKER_SCRIPT = Path(__file__).with_name("triposr_worker.py")
 EXPECTED_SHA256 = "429e2c6b22a0923967459de24d67f05962b235f79cde6b032aa7ed2ffcd970ee"
+MAX_REMOTE_RESPONSE_BYTES = 64 * 1024 * 1024
 
 
 class TripoSRUnavailable(RuntimeError):
@@ -91,6 +95,7 @@ class TripoSRWorker:
             headers={
                 "Authorization": f"Bearer {token}",
                 "Accept": "application/json",
+                "Accept-Encoding": "gzip",
                 **({"Content-Type": "application/octet-stream"} if image is not None else {}),
             },
         )
@@ -103,11 +108,22 @@ class TripoSRWorker:
             with opener.open(request, timeout=240) as response:
                 if urlsplit(response.geturl()).netloc != parsed.netloc:
                     raise TripoSRUnavailable("Remote worker redirected to another host")
-                body = response.read(64 * 1024 * 1024 + 1)
-                if len(body) > 64 * 1024 * 1024:
+                body = response.read(MAX_REMOTE_RESPONSE_BYTES + 1)
+                if len(body) > MAX_REMOTE_RESPONSE_BYTES:
                     raise TripoSRUnavailable("Remote TripoSR response exceeded the size limit")
+                content_encoding = response.headers.get("Content-Encoding", "identity").lower()
+                if content_encoding == "gzip":
+                    decoded = bytearray()
+                    with gzip.GzipFile(fileobj=io.BytesIO(body), mode="rb") as compressed:
+                        while chunk := compressed.read(1024 * 1024):
+                            decoded.extend(chunk)
+                            if len(decoded) > MAX_REMOTE_RESPONSE_BYTES:
+                                raise TripoSRUnavailable("Remote TripoSR response exceeded the size limit")
+                    body = bytes(decoded)
+                elif content_encoding not in ("", "identity"):
+                    raise TripoSRUnavailable("Remote TripoSR response used an unsupported encoding")
                 result = json.loads(body)
-        except (OSError, urllib.error.URLError, TimeoutError, ValueError) as exc:
+        except (OSError, urllib.error.URLError, TimeoutError, ValueError, EOFError, zlib.error) as exc:
             raise TripoSRUnavailable("Remote TripoSR worker did not respond") from exc
         if not isinstance(result, dict) or result.get("ok") is not True:
             raise TripoSRUnavailable("Remote TripoSR worker returned an invalid response")

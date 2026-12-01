@@ -32,7 +32,7 @@ export async function inferTriposrImage(file, { signal, client = api, sessionPro
     headers: { Authorization: `Bearer ${session.access_token}` }, signal, timeout: 240000,
   })
   if (!validateTriposrPrediction(data)) {
-    const error = new Error('The inference service returned invalid TripoSR geometry.')
+    const error = new Error('The inference service returned invalid mesh geometry.')
     error.code = 'BAD_RESPONSE'
     throw error
   }
@@ -59,7 +59,8 @@ export function triposrErrorMessage(error) {
   if (error?.response?.status === 413) return 'This image exceeds the 10 MB upload limit.'
   if (error?.response?.status === 415) return 'Choose a JPEG, PNG, or WebP image that matches its file contents.'
   if (error?.response?.status === 422) return 'The image could not be decoded. Try another image.'
-  if (error?.response?.status === 503) return 'TripoSR inference is offline or busy. Try again shortly.'
-  if (error?.response?.status === 502 || error?.code === 'BAD_RESPONSE') return 'TripoSR did not return a valid mesh. Try another image.'
+  if (error?.response?.status === 503) return 'The reconstruction service is temporarily unavailable or busy. Try again shortly.'
+  if (error?.response?.status === 502) return 'Pixel3Mesh could not complete this reconstruction. The request failed before a valid result was returned. Try again shortly.'
+  if (error?.code === 'BAD_RESPONSE') return 'Pixel3Mesh could not validate the generated 3D model. Try another image.'
   return 'Reconstruction could not complete. Check the connection and try again.'
 }

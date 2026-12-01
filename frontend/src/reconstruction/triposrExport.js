@@ -10,20 +10,20 @@ function createPredictedObject(prediction) {
   geometry.setIndex(new BufferAttribute(new Uint32Array(prediction.faces.flat()), 1))
   geometry.computeVertexNormals()
   const object = new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, roughness: .78 }))
-  object.name = 'TripoSR predicted mesh'
+  object.name = 'Pixel3Mesh predicted mesh'
   object.updateMatrixWorld(true)
   return object
 }
 
 export async function exportTriposrMesh(prediction, format) {
-  if (!['obj', 'glb'].includes(format)) throw new Error('Unsupported TripoSR export format')
+  if (!['obj', 'glb'].includes(format)) throw new Error('Unsupported mesh export format')
   const object = createPredictedObject(prediction)
   try {
     const data = format === 'obj' ? new OBJExporter().parse(object) : await new GLTFExporter().parseAsync(object, { binary: true })
     if (format === 'glb' && !(data instanceof ArrayBuffer)) throw new Error('GLB export did not return a binary asset')
     const blob = new Blob([data], { type: format === 'obj' ? 'text/plain;charset=utf-8' : 'model/gltf-binary' })
-    if (!blob.size) throw new Error('TripoSR export is empty')
-    return { blob, filename: `triposr-predicted-mesh.${format}` }
+    if (!blob.size) throw new Error('Mesh export is empty')
+    return { blob, filename: `pixel3mesh-predicted-mesh.${format}` }
   } finally {
     object.geometry.dispose()
     object.material.dispose()
