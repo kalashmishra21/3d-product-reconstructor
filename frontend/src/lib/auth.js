@@ -77,6 +77,13 @@ export async function exchangeAuthCode(code, flowId) {
   return unwrap(await requireAuthClient().exchangeCodeForSession(code, flowId ? { flowId } : undefined))
 }
 
+export async function verifyEmailTokenHash(tokenHash, type) {
+  if (type !== 'recovery' || typeof tokenHash !== 'string' || !tokenHash.trim()) {
+    throw new Error('This email link is invalid or unsupported. Request a new password reset link.')
+  }
+  return unwrap(await requireAuthClient().verifyOtp({ token_hash: tokenHash, type }))
+}
+
 export async function signOut() {
   return unwrap(await requireAuthClient().signOut())
 }
