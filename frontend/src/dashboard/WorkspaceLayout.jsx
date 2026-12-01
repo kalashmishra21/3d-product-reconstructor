@@ -97,7 +97,7 @@ export function WorkspaceLayout({ user, health, pending, error, onLogout, childr
       </header>
       {error && <p className="dash-error" role="alert">{error}</p>}
       {children}
-      <footer className="dash-footer"><span>PIXEL3MESH / IMAGE TO GEOMETRY</span><Link to="/model">Current trained model</Link></footer>
+      <footer className="dash-footer"><span>PIXEL3MESH / IMAGE TO GEOMETRY</span><Link to="/model">Model explorer</Link></footer>
     </main>
     <dialog ref={profileDialog} className="profile-dialog" aria-labelledby="profile-title" onClose={() => requestAnimationFrame(() => profileOpener.current?.focus())} onClick={(event) => { if (event.target === event.currentTarget) closeProfile() }}>
       <button type="button" className="profile-dialog-close" aria-label="Close profile" onClick={closeProfile}><Icon name="close" /></button>

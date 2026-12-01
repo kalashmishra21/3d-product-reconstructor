@@ -21,8 +21,8 @@ export default function Model() {
     <div className="workspace-page-heading">
       <div>
         <p className="dash-kicker">MODEL EXPLORER</p>
-        <h1 id="model-page-title">Pixel2Mesh<span className="text-olive">.</span></h1>
-        <p>The original Pixel2Mesh graph-deformation architecture, preserved as research history.</p>
+        <h1 id="model-page-title">Pixel3Mesh<span className="text-olive">.</span></h1>
+        <p>Explore the project's CNN-based research architecture and its reconstruction workflow.</p>
       </div>
       <span className="workspace-tag">RESEARCH ARCHITECTURE</span>
     </div>
@@ -38,26 +38,26 @@ export default function Model() {
     </div>
 
     <section className="model-categories" aria-labelledby="research-categories-title">
-      <div><p className="dash-kicker">ORIGINAL RESEARCH DATASET</p><h2 id="research-categories-title">ShapeNet category coverage</h2></div>
+      <div><p className="dash-kicker">PRODUCT EXPLORATION</p><h2 id="research-categories-title">E-commerce Focus Categories</h2></div>
       <ul>{trainedCategories.map(({ id, label }) => <li key={id}>{label}</li>)}</ul>
-      <p className="model-context">These historical research categories are not a statement of current live-service support.</p>
+      <p className="model-context">These are product categories of interest, not a claim of category-specific training or guaranteed reconstruction quality.</p>
     </section>
 
     <div className="model-details-grid">
       <section aria-labelledby="historical-metrics-title">
-        <p className="dash-kicker">HISTORICAL RESEARCH RESULTS</p>
-        <h2 id="historical-metrics-title">Pixel2Mesh benchmark snapshot</h2>
+        <p className="dash-kicker">RECONSTRUCTION RESEARCH</p>
+        <h2 id="historical-metrics-title">Research architecture</h2>
         <dl className="model-evaluation">{metrics.map((metric) => <MetricExplanation key={metric.label} metric={metric} />)}</dl>
-        <p className="model-context">These are historical Pixel2Mesh measurements. They are not current service metrics or predictions for an uploaded image.</p>
+        <p className="model-context">This architecture is preserved for future model training; live results depend on the available reconstruction service.</p>
       </section>
       <section className="model-limitation" aria-labelledby="service-status-title">
         <p className="dash-kicker">LIVE SERVICE</p>
-        <h2 id="service-status-title">{serviceState === 'ready' ? 'TripoSR inference is ready' : serviceState === 'checking' ? 'Checking TripoSR readiness' : 'TripoSR inference is unavailable'}</h2>
+        <h2 id="service-status-title">{serviceState === 'ready' ? 'Reconstruction service is ready' : serviceState === 'checking' ? 'Checking reconstruction readiness' : 'Reconstruction service is unavailable'}</h2>
         <p role="status">{serviceState === 'ready'
           ? 'The authenticated image endpoint is ready to generate a new prediction from one RGB image.'
           : serviceState === 'checking'
-            ? 'Checking whether the authenticated TripoSR worker is available.'
-            : 'The authenticated TripoSR worker is not ready. The upload page will not substitute saved-gallery or ground-truth geometry.'}</p>
+            ? 'Checking whether the reconstruction service is available.'
+            : 'The reconstruction service is not ready. Try checking again shortly.'}</p>
         {serviceState !== 'ready' && <button type="button" className="dash-text-link" onClick={() => { void refreshServiceState() }} disabled={serviceState === 'checking'}>Check service again</button>}
         <Link className="dash-text-link" to="/reconstruct">Open image reconstruction <Arrow diagonal /></Link>
       </section>

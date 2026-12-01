@@ -47,8 +47,11 @@ test('auth, unavailable model, and malformed output fail with safe messages', as
   await assert.rejects(inferTriposrImage(image, {
     sessionProvider: async () => ({ access_token: 'x' }),
     client: { post: async () => ({ data: { status: 'complete' } }) },
-  }), /invalid TripoSR geometry/)
-  assert.match(triposrErrorMessage({ response: { status: 503 } }), /offline or busy/)
+  }), /invalid mesh geometry/)
+  assert.match(triposrErrorMessage({ response: { status: 503 } }), /temporarily unavailable or busy/)
+  assert.match(triposrErrorMessage({ response: { status: 502 } }), /Pixel3Mesh could not complete this reconstruction/)
+  assert.doesNotMatch(triposrErrorMessage({ response: { status: 502 } }), /TripoSR/i)
+  assert.doesNotMatch(triposrErrorMessage({ response: { status: 503 } }), /TripoSR/i)
   assert.equal(triposrErrorMessage({ message: 'do-not-echo-secret' }).includes('do-not-echo-secret'), false)
 })
 
@@ -64,7 +67,7 @@ test('TripoSR GLB export contains variable triangle geometry and vertex colors',
   }
   try {
     const result = await exportTriposrMesh(prediction(), 'glb')
-    assert.equal(result.filename, 'triposr-predicted-mesh.glb')
+    assert.equal(result.filename, 'pixel3mesh-predicted-mesh.glb')
     const buffer = await result.blob.arrayBuffer()
     const header = new DataView(buffer)
     assert.equal(header.getUint32(0, true), 0x46546c67)
