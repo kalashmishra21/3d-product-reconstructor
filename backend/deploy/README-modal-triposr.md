@@ -36,7 +36,7 @@ Stopping the app disables its endpoint; scale-to-zero only idles containers whil
 
 ## Supabase migration
 
-Before serving authenticated history, inspect hosted migration history and apply the additive migration `supabase/migrations/20261127180000_triposr_reconstruction_outputs.sql` through the authorized Supabase project workflow. It must be reviewed and tested against the target project first; this Modal setup does not apply hosted migrations. Keep private storage policies enabled and verify user isolation after migration.
+Before serving authenticated history, inspect hosted migration history and confirm the additive migration `supabase/migrations/20261201152758_triposr_reconstruction_outputs.sql` is recorded as applied on the target project. This Modal setup does not apply hosted migrations. Keep private storage policies enabled and verify user isolation after migration.
 
 ## Verification boundary
 
