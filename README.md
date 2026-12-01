@@ -4,7 +4,7 @@ Pixel3Mesh is an interactive research application for exploring approximate 3D r
 
 [Open the Pixel3Mesh website](https://3d-product-reconstructor.pages.dev/)
 
-![Pixel3Mesh landing page in Ivory Atelier](assets/readme/landing.jpg)
+![Pixel3Mesh landing page in Ivory Atelier](assets/readme/landing-ivory.jpg)
 
 ## Project overview
 
@@ -23,7 +23,7 @@ Choose a product image, check that it is ready, and request a new 3D reconstruct
 
 ## Application screenshots
 
-The following captures come from the authenticated local application. The reconstruction image shows a newly generated Speaker mesh from a live inference request. The source photograph is by Jan Hagelskamp, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Bluetooth-Lautsprecher.jpg).
+The workspace image is a genuine authenticated browser capture; its procedural preview is labeled as illustrative. The reconstruction image shows a genuine Speaker mesh generated in a previously verified inference session. The source photograph is by Jan Hagelskamp, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Bluetooth-Lautsprecher.jpg).
 
 ### Workspace overview
 
@@ -37,7 +37,7 @@ The following captures come from the authenticated local application. The recons
 
 React, Vite, Three.js, FastAPI, PyTorch, Supabase Auth and Storage, Cloudflare Pages, and Modal deployment configuration.
 
-The active single-image inference adapter uses the official pretrained [TripoSR implementation](https://github.com/VAST-AI-Research/TripoSR) and [Stability AI checkpoint](https://huggingface.co/stabilityai/TripoSR). Pixel3Mesh integrates the model; those pretrained weights are not represented as weights trained by this project. The original Pixel2Mesh research code and the separately trained ResNet18-based six-category baseline remain preserved for study.
+The implemented single-image inference adapter uses externally pretrained weights; they are not represented as trained by this project. Model and preprocessing attribution and license files are included in the verified inference bundle under `licenses/`. The original Pixel2Mesh research code and separately trained six-category baseline remain preserved for study.
 
 ## Application flow
 
@@ -92,7 +92,7 @@ For local model inference, configure the verified worker settings documented und
 
 ## Deployment status
 
-The public Cloudflare Pages frontend is available at [3d-product-reconstructor.pages.dev](https://3d-product-reconstructor.pages.dev/). Backend and GPU inference deployment must be verified separately before describing live public reconstruction as available. The Modal configuration under `backend/deploy/` is deployment preparation; it does not by itself indicate a running cloud service. The additive history migration is under `supabase/migrations/`; hosted migration and private Storage policy changes require an approved production rollout.
+The public Cloudflare Pages frontend is available at [3d-product-reconstructor.pages.dev](https://3d-product-reconstructor.pages.dev/). The FastAPI health endpoint is available at [pixel3mesh-api.onrender.com/api/v1/health](https://pixel3mesh-api.onrender.com/api/v1/health). At the latest verification, API health returned HTTP 200 while authenticated model readiness returned HTTP 503, so public inference is currently unavailable. The Modal configuration under `backend/deploy/` is deployment preparation; it does not by itself indicate a running cloud service. Hosted History tables and owner-scoped policies are present; the unrelated variable-geometry migration remains unapplied.
 
 ## Future enhancements
 
@@ -110,4 +110,4 @@ Fork the repository, create a focused branch, make and test your change, then op
 
 ## License and acknowledgments
 
-The repository does not currently include a root-level `LICENSE` file for project code. TripoSR source and pretrained weights retain their upstream license and attribution requirements. Background preprocessing uses U2NETP through [rembg](https://github.com/danielgatis/rembg); retain the applicable upstream notices in redistributed bundles. Do not redistribute model artifacts unless their terms permit it.
+The repository does not currently include a root-level `LICENSE` file for project code. The external model and preprocessing artifacts retain their upstream license and attribution requirements; notices are included in the verified inference bundle under `licenses/`. Background preprocessing uses U2NETP through [rembg](https://github.com/danielgatis/rembg). Do not redistribute model artifacts unless their terms permit it.
