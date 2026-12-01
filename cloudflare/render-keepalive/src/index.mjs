@@ -42,7 +42,10 @@ export default {
       const response = await fetch(url, {
         method: "GET",
         headers: { Accept: "application/json" },
-        redirect: "error",
+        // Cloudflare Workers does not implement redirect: "error". Manual
+        // mode keeps the request on the exact validated Render health URL;
+        // response.ok below rejects any 3xx instead of following it.
+        redirect: "manual",
         cache: "no-store",
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });

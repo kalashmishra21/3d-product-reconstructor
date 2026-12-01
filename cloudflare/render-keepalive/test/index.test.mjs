@@ -48,7 +48,7 @@ test("enabled keep-alive sends one bounded GET to the Render health path", async
     calls += 1;
     assert.equal(String(input), validEnv.RENDER_HEALTH_URL);
     assert.equal(init.method, "GET");
-    assert.equal(init.redirect, "error");
+    assert.equal(init.redirect, "manual");
     assert.equal(init.cache, "no-store");
     assert.equal(init.signal.aborted, false);
     assert.equal(init.body, undefined);
@@ -58,6 +58,25 @@ test("enabled keep-alive sends one bounded GET to the Render health path", async
     const event = controller();
     await worker.scheduled(event, validEnv);
     assert.equal(event.retriesDisabled, false);
+  });
+  assert.equal(calls, 1);
+});
+
+test("redirect responses are rejected without following them", async () => {
+  let calls = 0;
+  await withFetch(async (input, init) => {
+    calls += 1;
+    assert.equal(String(input), validEnv.RENDER_HEALTH_URL);
+    assert.equal(init.method, "GET");
+    assert.equal(init.redirect, "manual");
+    return new Response(null, {
+      status: 302,
+      headers: { location: "https://example.com/redirected" },
+    });
+  }, async () => {
+    const event = controller();
+    await worker.scheduled(event, validEnv);
+    assert.equal(event.retriesDisabled, true);
   });
   assert.equal(calls, 1);
 });
