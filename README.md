@@ -23,7 +23,7 @@ Choose a product image, check that it is ready, and request a new 3D reconstruct
 
 ## Application screenshots
 
-The workspace image is a genuine authenticated browser capture; its procedural preview is labeled as illustrative. The reconstruction image shows a genuine Speaker mesh generated in a previously verified inference session. The source photograph is by Jan Hagelskamp, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Bluetooth-Lautsprecher.jpg).
+The workspace image is a genuine authenticated browser capture; its procedural preview is labeled as illustrative. The reconstruction image is a genuine production Watch result captured in Vertices mode (17,551 vertices and 35,098 faces). The source photograph is by Curpharar under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Modern_wristwatch_on_a_white_background.jpg).
 
 ### Workspace overview
 
