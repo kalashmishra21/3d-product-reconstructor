@@ -1,0 +1,33 @@
+{
+  "space_id": "kalashmishra21/Pixel3Mesh-Inference",
+  "model_repository": "stabilityai/TripoSR",
+  "model_revision": "5b521936b01fbe1890f6f9baed0254ab6351c04a",
+  "checkpoint_filename": "model.ckpt",
+  "checkpoint_bytes": 1677246742,
+  "checkpoint_sha256": "429e2c6b22a0923967459de24d67f05962b235f79cde6b032aa7ed2ffcd970ee",
+  "config_filename": "config.yaml",
+  "config_sha256": "74ca708ce086bf68e97709ea6b3d91f14717921c04691e84043f0eb8fcc68e62",
+  "upstream_repository": "https://github.com/VAST-AI-Research/TripoSR",
+  "upstream_revision": "107cefdc244c39106fa830359024f6a2f1c78871",
+  "background_model": "U2NETP",
+  "background_model_url": "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx",
+  "background_model_sha256": "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8",
+  "inference": {
+    "device": "cuda",
+    "mesh_resolution": 256,
+    "renderer_chunk_size": 8192,
+    "foreground_resize": 0.85,
+    "background_color": 0.5,
+    "cpu_marching_cubes": "scikit-image 0.24.0 compatibility adapter"
+  },
+  "runtime": {
+    "python": "3.10.13",
+    "torch": "2.8.0",
+    "torchvision": "0.23.0",
+    "transformers": "4.35.0",
+    "tokenizers": "0.14.1",
+    "huggingface_hub": "0.17.3",
+    "gradio": "4.7.1",
+    "spaces": "Space SDK managed"
+  }
+}
