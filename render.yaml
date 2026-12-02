@@ -20,3 +20,5 @@ services:
         sync: false
       - key: TRIPOSR_REMOTE_TOKEN
         sync: false
+      - key: TRIPOSR_REMOTE_HF_TOKEN
+        sync: false

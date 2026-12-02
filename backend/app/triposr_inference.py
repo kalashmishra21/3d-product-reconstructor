@@ -83,21 +83,32 @@ class TripoSRWorker:
     def _remote_request(self, operation: str, image: bytes | None = None) -> dict:
         base_url = os.environ.get("TRIPOSR_REMOTE_URL", "").strip().rstrip("/")
         token = os.environ.get("TRIPOSR_REMOTE_TOKEN", "")
+        hf_token = os.environ.get("TRIPOSR_REMOTE_HF_TOKEN", "").strip()
         parsed = urlsplit(base_url)
         if (parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or
                 parsed.path or parsed.query or parsed.fragment or len(token) < 32):
             raise TripoSRUnavailable("Secure remote TripoSR worker is not configured")
+        if hf_token and len(hf_token) < 32:
+            raise TripoSRUnavailable("Secure remote Hugging Face authentication is not configured")
         endpoint = base_url + ("/ready" if operation == "ready" else "/infer")
+        headers = {
+            "Accept": "application/json",
+            "Accept-Encoding": "gzip",
+            **({"Content-Type": "application/octet-stream"} if image is not None else {}),
+        }
+        if hf_token:
+            # ZeroGPU uses the Hugging Face identity for quota attribution and
+            # the separate worker secret for application-level authorization.
+            headers["Authorization"] = f"Bearer {hf_token}"
+            headers["X-Pixel3Mesh-Token"] = token
+        else:
+            # Preserve the existing Colab worker contract.
+            headers["Authorization"] = f"Bearer {token}"
         request = urllib.request.Request(
             endpoint,
             data=image,
             method="GET" if operation == "ready" else "POST",
-            headers={
-                "Authorization": f"Bearer {token}",
-                "Accept": "application/json",
-                "Accept-Encoding": "gzip",
-                **({"Content-Type": "application/octet-stream"} if image is not None else {}),
-            },
+            headers=headers,
         )
         class RejectRedirects(urllib.request.HTTPRedirectHandler):
             def redirect_request(self, *_args, **_kwargs):
